@@ -63,37 +63,45 @@ int main() {
         }
     }
 
-    std::vector<uint8_t> tags = {0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x29, 0x2A};
+    std::array<uint8_t, 10> tags_question = {0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x29, 0x2A};
+    std::array<uint8_t, 10> tags_answer = {0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39, 0x3A};
     uint8_t in_tag;
     uint32_t msg_len;
 
-    std::vector<std::string> answers;
-    answers.insert(answers.end(), {"A", "A", "A", "A", "A", "A", "A", "A","A", "A"});
+    std::array<std::string, 10> answers = {"B", "D", "B", "B", "A", "B", "C", "B","B", "A"};
 
     char buffer[1024];
 
     for (int i = 0; i < 10; i++) {
         recv(clientSocket, &in_tag, 1, 0);
         recv(clientSocket, &msg_len, 4, 0);
-        std::cout << "Question " << in_tag << std::endl;
+        std::cout << "Question " << (int)in_tag - 32 << std::endl;
         uint32_t host_msg_len = ntohl(msg_len);
 
-        ssize_t bytesReceived = recv(clientSocket, buffer, sizeof(buffer), 0);
+        if (in_tag != tags_question[i]) {
+            std::cout << in_tag << "< tag from server .... tag expected: " << tags_question[i] << std::endl;
+        }
+
+        ssize_t bytesReceived = recv(clientSocket, buffer, host_msg_len, 0);
 
         std::string question;
         question.resize(host_msg_len);
         std::memcpy(question.data(), buffer, host_msg_len);
         std::cout << "Received from server: " << question << std::endl;
 
-        uint32_t len = 4;
+        uint32_t len = 1;
         uint32_t net_len = htonl(len);
 
-        send(clientSocket, &tags[i], 1, 0);
+        send(clientSocket, &tags_answer[i], 1, 0);
         send(clientSocket, &net_len, 4, 0);
         std::string current = answers[i];
-        send(clientSocket, &answers[i], 1, 0);
+        send(clientSocket, answers[i].data(), 1, 0);
+
+        std::cout << "My answer: " << answers[i] << std::endl;
 
     }
+    uint8_t tag_close = 0xFF;
+    send(clientSocket, &tag_close, 1, 0);
 
     close(clientSocket);
     return 0;
